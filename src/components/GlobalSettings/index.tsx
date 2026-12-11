@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAppStore } from "../../stores/appStore";
 import { aiProviderService, detectProvider } from "../../services/aiProviderService";
 import { isValidApiKey } from "../../lib/utils";
+import GlobalApiSettings from "../GlobalApiSettings";
 
 export default function GlobalSettings() {
   const { geminiApiKey, aiBrainProfile, aiProviderConfig, setApiKey, setBrainProfile, setProviderConfig } = useAppStore();
@@ -97,6 +98,8 @@ export default function GlobalSettings() {
       </div>
 
       {status && <p className="mt-3 text-sm text-gray-600">{status}</p>}
+
+      <GlobalApiSettings />
     </div>
   );
 }
