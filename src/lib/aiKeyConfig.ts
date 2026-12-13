@@ -1,9 +1,19 @@
-export type AIProvider = "gemini" | "openrouter" | "anthropic";
+export type AIProvider =
+  | "gemini"
+  | "openrouter"
+  | "openai"
+  | "anthropic"
+  | "groq"
+  | "deepseek"
+  | "mistral"
+  | "custom";
 
 export interface SavedAIConfig {
   provider: AIProvider;
   apiKey: string;
   modelId: string;
+  baseUrl?: string;
+  brainText?: string;
 }
 
 export interface ConnectionTestResult {
@@ -16,8 +26,30 @@ const STORAGE_KEY = "global_ai_config_v1";
 export const DEFAULT_MODELS: Record<AIProvider, string> = {
   gemini: "gemini-3.5-flash-lite",
   openrouter: "openrouter/free",
+  openai: "gpt-4o-mini",
   anthropic: "claude-sonnet-4-5",
+  groq: "llama-3.3-70b-versatile",
+  deepseek: "deepseek-chat",
+  mistral: "mistral-small-latest",
+  custom: "gpt-4o-mini",
 };
+
+export const COMPATIBLE_PROVIDERS = ["openrouter", "openai", "groq", "deepseek", "mistral"] as const;
+
+export const BASE_URLS: Record<Exclude<AIProvider, "gemini" | "anthropic" | "custom">, string> = {
+  openrouter: "https://openrouter.ai/api/v1/chat/completions",
+  openai: "https://api.openai.com/v1/chat/completions",
+  groq: "https://api.groq.com/openai/v1/chat/completions",
+  deepseek: "https://api.deepseek.com/v1/chat/completions",
+  mistral: "https://api.mistral.ai/v1/chat/completions",
+};
+
+export function getCompatibleUrl(provider: Exclude<AIProvider, "gemini" | "anthropic">, customBaseUrl?: string): string {
+  if (provider === "custom") {
+    return `${(customBaseUrl?.trim() || "https://api.openai.com/v1")}/chat/completions`;
+  }
+  return BASE_URLS[provider] || "";
+}
 
 export function detectProviderFromKey(rawKey: string): AIProvider | null {
   const key = rawKey.trim();
@@ -25,6 +57,7 @@ export function detectProviderFromKey(rawKey: string): AIProvider | null {
   if (key.startsWith("AQ.") || key.startsWith("AIza")) return "gemini";
   if (key.startsWith("sk-or-")) return "openrouter";
   if (key.startsWith("sk-ant-")) return "anthropic";
+  if (key.startsWith("gsk_")) return "groq";
   return null;
 }
 
@@ -40,10 +73,10 @@ export function loadSavedAIConfig(): SavedAIConfig | null {
   }
 }
 
-export function saveAIConfig(apiKey: string, provider: AIProvider): void {
+export function saveAIConfig(apiKey: string, provider: AIProvider, baseUrl?: string, brainText?: string): void {
   const trimmedKey = apiKey.trim();
   const modelId = DEFAULT_MODELS[provider];
-  const config: SavedAIConfig = { provider, apiKey: trimmedKey, modelId };
+  const config: SavedAIConfig = { provider, apiKey: trimmedKey, modelId, baseUrl, brainText };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
 }
 
@@ -54,7 +87,8 @@ export function clearAIConfig(): void {
 export async function testAIConnection(
   rawKey: string,
   resolvedProvider?: AIProvider | null,
-  customModel?: string
+  customModel?: string,
+  baseUrl?: string
 ): Promise<ConnectionTestResult> {
   const apiKey = rawKey.trim();
 
@@ -83,7 +117,6 @@ export async function testAIConnection(
         },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: "Reply with OK" }] }],
-          generationConfig: { maxOutputTokens: 8 },
         }),
       });
       if (!response.ok) {
@@ -91,30 +124,6 @@ export async function testAIConnection(
         return {
           ok: false,
           message: `Gemini API error: ${response.status} ${response.statusText} ${errText}`,
-        };
-      }
-      return { ok: true, message: "Connection successful." };
-    }
-
-    if (provider === "openrouter") {
-      const url = "https://openrouter.ai/api/v1/chat/completions";
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "user", content: "Reply with OK" }],
-          max_tokens: 8,
-        }),
-      });
-      if (!response.ok) {
-        const errText = await response.text().catch(() => "");
-        return {
-          ok: false,
-          message: `OpenRouter API error: ${response.status} ${response.statusText} ${errText}`,
         };
       }
       return { ok: true, message: "Connection successful." };
@@ -146,11 +155,35 @@ export async function testAIConnection(
       return { ok: true, message: "Connection successful." };
     }
 
-    return { ok: false, message: "Unrecognized key format. Select your API key provider below." };
+    // OpenAI-compatible providers (including custom)
+    const isCompatibleProvider = COMPATIBLE_PROVIDERS.includes(provider as any) || provider === "custom";
+    if (isCompatibleProvider) {
+      const effectiveBaseUrl = baseUrl || (provider === "custom" ? "https://api.openai.com/v1" : BASE_URLS[provider]);
+      const url = `${effectiveBaseUrl}/chat/completions`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: model || DEFAULT_MODELS[provider],
+          messages: [{ role: "user", content: "Reply with OK" }],
+          max_tokens: 8,
+        }),
+      });
+      if (!response.ok) {
+        const errText = await response.text().catch(() => "");
+        return {
+          ok: false,
+          message: `${provider.toUpperCase()} API error: ${response.status} ${response.statusText} ${errText}`,
+        };
+      }
+      return { ok: true, message: "Connection successful." };
+    }
+
+    return { ok: false, message: "Unrecognized provider." };
   } catch (err: any) {
-    return {
-      ok: false,
-      message: err?.message || "Connection test failed.",
-    };
+    return { ok: false, message: err?.message || "Connection test failed." };
   }
 }
