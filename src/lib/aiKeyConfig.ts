@@ -24,8 +24,8 @@ export interface ConnectionTestResult {
 const STORAGE_KEY = "global_ai_config_v1";
 
 export const DEFAULT_MODELS: Record<AIProvider, string> = {
-  gemini: "gemini-2.5-flash",
-  openrouter: "openrouter/free",
+  gemini: "gemini-3.5-flash-lite",
+  openrouter: "google/gemma-4-26b-a4b-it:free",
   openai: "gpt-4o-mini",
   anthropic: "claude-sonnet-4-5",
   groq: "llama-3.3-70b-versatile",

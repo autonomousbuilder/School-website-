@@ -19,7 +19,7 @@ export class GeminiService {
     contents: Array<{ role: string; parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> }>;
     generationConfig?: Record<string, unknown>;
   }): Promise<GeminiResponse> {
-    const url = `${API_BASE_URL}/gemini-2.5-flash:generateContent?key=${encodeURIComponent(this.apiKey)}`;
+    const url = `${API_BASE_URL}/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(this.apiKey)}`;
 
     const response = await fetch(url, {
       method: "POST",

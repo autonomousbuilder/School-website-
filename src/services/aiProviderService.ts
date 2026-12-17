@@ -20,9 +20,9 @@ export function detectProvider(apiKey: string): AIProvider {
 export function getDefaultModel(provider: AIProvider): string {
   switch (provider) {
     case "openrouter":
-      return "openrouter/free";
+      return "google/gemma-4-26b-a4b-it:free";
     case "gemini":
-      return "gemini-2.5-flash";
+      return "gemini-3.5-flash-lite";
     case "groq":
       return "llama-3.3-70b-versatile";
     case "openai":
@@ -194,7 +194,7 @@ export class AIProviderService {
   }): Promise<GenerateContentResponse> {
     // First, resolve the actual model name if using auto (query available models)
     let model = params.model;
-    if (model === "gemini-2.5-flash") {
+    if (model === "gemini-3.5-flash-lite") {
       model = await this.resolveGeminiModel(params.apiKey, params.abortSignal);
     }
 
@@ -279,12 +279,12 @@ export class AIProviderService {
       if (generateContentModels.length > 0) {
         const best = generateContentModels[0];
         // Strip "models/" prefix if present
-        return best.name?.replace("models/", "") ?? "gemini-2.5-flash";
+        return best.name?.replace("models/", "") ?? "gemini-3.5-flash-lite";
       }
     } catch {
       // Fall back to default
     }
-    return "gemini-2.5-flash";
+    return "gemini-3.5-flash-lite";
   }
 
   // ─────────────────────────────────────────────────────────────────────────
