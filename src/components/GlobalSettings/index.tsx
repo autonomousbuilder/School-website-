@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAppStore } from "../../stores/appStore";
 import { aiProviderService } from "../../services/aiProviderService";
+import { geminiService } from "../../services/geminiService";
 import {
   AIProvider,
   detectProviderFromKey,
@@ -47,6 +48,11 @@ export default function GlobalSettings() {
       } catch {
         // provider may not be supported by aiProviderService; config is still saved to localStorage
       }
+      try {
+        geminiService.configure(saved.apiKey, saved.brainText ?? aiBrainProfile);
+      } catch {
+        // geminiService may not be configured; config is still saved to localStorage
+      }
     }
   }, []);
 
@@ -89,6 +95,11 @@ export default function GlobalSettings() {
         aiProviderService.configure({ provider: resolvedProvider as any, apiKey: trimmed, modelId }, brainText);
       } catch {
         // provider may not be supported by aiProviderService; config is still saved to localStorage
+      }
+      try {
+        geminiService.configure(trimmed, brainText);
+      } catch {
+        // geminiService may not be configured; config is still saved to localStorage
       }
       setStatus({ ok: true, message: "Settings saved." });
     } catch (err: any) {
