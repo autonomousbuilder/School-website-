@@ -3,7 +3,7 @@ import { useLectureStore } from "./stores/lectureStore";
 import { databaseService } from "./services/databaseService";
 import GlobalSettings from "./components/GlobalSettings";
 import CourseVault from "./components/CourseVault";
-import AttendClass from "./components/AttendClass";
+import AttendLecture from "./components/AttendLecture";
 import PostLectureModal from "./components/PostLectureModal";
 import Assessment from "./components/Assessment";
 import { LectureMetadata } from "./types";
@@ -108,10 +108,10 @@ export default function App() {
       <CourseVault onOpenLecture={handleOpenLive} />
 
       {showLiveCompanion && activeLecture && (
-        <AttendClass
+        <AttendLecture
           lecture={activeLecture}
           onClose={handleCloseLive}
-          onAssessmentPrompt={() => setShowAssessment(true)}
+          onAutoFinish={() => setShowAssessment(true)}
         />
       )}
 
